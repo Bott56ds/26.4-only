@@ -168,7 +168,7 @@ public class Menu extends Screen {
         g.fill(left, top, left + 320, top + 200, 0xF0101014);
         g.fill(left, top, left + 92, top + 200, 0xFF18181E);
         g.fill(left, top, left + 320, top + 2, 0xFF2FE6D0);
-        if (Hub.menuOn && Hub.theme == 20) {
+        if (Hub.theme == 20) {
             Scenery.draw(g, left, top, 320, 200, 10);
             Scenery.lights(g, left, top, 320);
         }

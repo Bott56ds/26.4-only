@@ -11,17 +11,30 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.*;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 
 // only your own tag, built from what the server sent; other players are untouched
 @Mixin(AvatarRenderer.class)
 public class Tag {
     @Unique private static String bott$logged = "";
 
+    // 26.4 removed Component.toFlatList, so split the text into styled pieces here
+    @Unique private static List<Component> bott$parts(Component c) {
+        List<Component> parts = new ArrayList<>();
+        c.visitUnbounded((style, text) -> {
+            if (!text.isEmpty()) parts.add(Component.literal(text).setStyle(style));
+            return Optional.empty();
+        }, Style.EMPTY);
+        return parts;
+    }
+
     // a media rank shows as the word itself or as a pink badge or name colour
     @Unique private static boolean bott$media(Component c) {
         boolean[] found = {c.getString().toLowerCase(Locale.ROOT).contains("media") || c.getString().contains("ᴍᴇᴅɪᴀ")};
-        for (Component part : com.bottmc.client.Parts.of(c)) {
+        for (Component part : bott$parts(c)) {
             Style style = part.getStyle();
             if (style.getColor() == null) continue;
             int v = style.getColor().getValue(), r = v >> 16 & 255, g = v >> 8 & 255, b = v & 255;
@@ -45,7 +58,7 @@ public class Tag {
         if (!debug.equals(bott$logged)) System.out.println(bott$logged = debug);
         if (!media) { state.nameTag = tag; return; }
         MutableComponent out = Component.empty();
-        for (Component part : com.bottmc.client.Parts.of(tag)) {
+        for (Component part : bott$parts(tag)) {
             Style style = part.getStyle();
             String text = part.getString();
             int at = text.indexOf(name);

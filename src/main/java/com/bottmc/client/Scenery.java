@@ -3,14 +3,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 // animated picture backgrounds, drawn with rectangles inside the menu panel
 public final class Scenery {
-    public static final String[] NAMES = {"Rainforest", "Snowy", "Deep Sea", "Sunset", "Space", "Desert", "Blossom", "Nether", "Aurora", "City", "Holiday",
-            "Volcano", "Lavender", "Autumn", "Mint", "Midnight", "Candy", "Swamp", "Mountain", "Starfall", "Honey", "Arctic", "Galaxy"};
-    // sky top, sky bottom, far hill, near hill, moving dots
-    private static final int[][] EXTRA = {
-            {0x1A0505, 0x7A2410, 0x3A1410, 0x1E0A08, 0xFF7A20}, {0x2E2050, 0x9A78C8, 0x6A48A0, 0x46307A, 0xE8D0FF}, {0x5A3018, 0xD89048, 0x9A4A18, 0x6A2E10, 0xFFB030},
-            {0x1E6A6A, 0xA8E8D0, 0x48A888, 0x2A7A60, 0xFFFFFF}, {0x01040C, 0x0C1C40, 0x081430, 0x040A1C, 0x80A0FF}, {0x8A3A7A, 0xFFB0D8, 0xE070B0, 0xB04A90, 0xFFF080},
-            {0x14200C, 0x46583A, 0x2A3A18, 0x182408, 0xB8E048}, {0x2A4A7A, 0xB0D0E8, 0x586878, 0x38444E, 0xFFFFFF}, {0x080418, 0x302060, 0x1A1038, 0x0C0820, 0xFFE890},
-            {0x6A4008, 0xF0B830, 0xC08818, 0x8A5A08, 0xFFF0A0}, {0x2A5A80, 0xD8F0FF, 0xA8D0E8, 0xE8F8FF, 0xFFFFFF}, {0x0A0220, 0x5A1870, 0x20083A, 0x100420, 0xFF90F0}};
+    public static final String[] NAMES = {"Rainforest", "Snowy", "Deep Sea", "Sunset", "Space", "Desert", "Blossom", "Nether", "Aurora", "City", "Holiday"};
     private static final int[][] SKY = {{0x1F4D3A, 0x08200F}, {0x1B2A4A, 0x6F8FB0}, {0x0A5C7A, 0x021326}, {0x40205A, 0xE8703A}, {0x05030F, 0x1B1040},
             {0x3A7BC8, 0xE8C07A}, {0x7A5A8A, 0xF0B0C8}, {0x3A0808, 0x8A2008}, {0x020818, 0x0A2030}, {0x0A0C24, 0x3A2850}, {0x0C1F3D, 0x3D6A99}};
 
@@ -34,17 +27,6 @@ public final class Scenery {
 
     public static void draw(GuiGraphicsExtractor g, int x, int y, int w, int h, int k) {
         long t = System.currentTimeMillis();
-        if (k > 10) {
-            int[] c = EXTRA[k - 11];
-            for (int i = 0; i < h; i += 4) g.fill(x, y + i, x + w, y + Math.min(h, i + 4), mix(c[0], c[1], i / (float) h));
-            hill(g, x, y + h, w, h / 4, h / 8, 41, 0xFF000000 | c[2]);
-            hill(g, x, y + h, w, h / 10, h / 9, 23, 0xFF000000 | c[3]);
-            for (int i = 0; i < 50; i++)
-                g.fill(x + Math.floorMod(i * 89 + (int) (Math.sin(t / 700.0 + i) * 9), w - 2), y + (int) ((t / (50 + i % 5 * 15) + i * 41) % (h - 2)),
-                        x + Math.floorMod(i * 89 + (int) (Math.sin(t / 700.0 + i) * 9), w - 2) + 2, y + (int) ((t / (50 + i % 5 * 15) + i * 41) % (h - 2)) + 2, 0xD0000000 | c[4]);
-            g.fill(x, y, x + w, y + h, 0x50000000);
-            return;
-        }
         for (int i = 0; i < h; i += 4) g.fill(x, y + i, x + w, y + Math.min(h, i + 4), mix(SKY[k][0], SKY[k][1], i / (float) h));
         int b = y + h;
         if (k == 0) {

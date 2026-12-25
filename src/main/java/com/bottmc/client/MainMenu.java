@@ -67,20 +67,11 @@ public class MainMenu extends Screen {
         g.fill(width / 2 - 30, height / 2 - 40, width / 2 + 30, height / 2 - 38, Hub.accent);
         super.extractRenderState(g);
         for (Button b : cards) {
-            round(g, b.getX(), b.getY(), b.getWidth(), 20, b.isHovered() ? Hub.accent : 0xC0181A22);
+            g.fill(b.getX(), b.getY(), b.getX() + b.getWidth(), b.getY() + 20, b.isHovered() ? Hub.accent : 0xB0181A22);
             g.centeredText(font, b.getMessage().getString(), b.getX() + b.getWidth() / 2, b.getY() + 6, 0xFFFFFFFF);
         }
         g.text(font, "Welcome, " + minecraft.getUser().getName(), 6, height - 30, 0xFFFFFFFF);
     }
-    private static void round(GuiGraphicsExtractor g, int x, int y, int w, int h, int color) {
-        int r = h / 2;
-        for (int row = 0; row < h; row++) {
-            double d = r - row - 0.5;
-            int cut = r - (int) Math.round(Math.sqrt(r * r - d * d));
-            g.fill(x + cut, y + row, x + w - cut, y + row + 1, color);
-        }
-    }
-
     // holiday decorations: snowfall, snow drifts, a string of lights and a greeting
     private void winter(GuiGraphicsExtractor g) {
         long t = System.currentTimeMillis();

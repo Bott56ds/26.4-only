@@ -34,11 +34,10 @@ public final class DarkVanilla {
         HudElementRegistry.replaceElement(VanillaHudElements.HOTBAR, vanilla -> Huds.wrap(vanilla, (g, original) -> {
             original.extractRenderState(g);
             Minecraft c = Minecraft.getInstance();
-            if (!(Dark.on() || Hub.hotbarOn) || c.player == null || c.player.isSpectator()) return;
+            if (!Dark.on() || c.player == null || c.player.isSpectator()) return;
             var inv = c.player.getInventory();
             int x = g.guiWidth() / 2 - 91, y = g.guiHeight() - 22;
-            if (Hub.hotbarOn) Hub.paint(g, x, y, 182, 22, Hub.game);
-            else g.fill(x, y, x + 182, y + 22, shade(0xC8));
+            g.fill(x, y, x + 182, y + 22, shade(0xC8));
             frame(g, x, y, 182, 22, Dark.text());
             frame(g, x + inv.getSelectedSlot() * 20, y - 1, 22, 24, 0xFFFFFFFF);
             for (int i = 0; i < 9; i++) slot(g, c, inv.getItem(i), x + 3 + i * 20, y + 3);
@@ -50,37 +49,13 @@ public final class DarkVanilla {
             }
         }));
         ScreenEvents.AFTER_INIT.register((client, screen, w, h) -> {
-            if (screen instanceof net.minecraft.client.gui.screens.PauseScreen)
-                ScreenEvents.afterExtract(screen).register((s, g) -> {
-                    if (!Hub.menuOn) return;
-                    for (var wd : net.fabricmc.fabric.api.client.screen.v1.Screens.getWidgets(s)) {
-                        if (!(wd instanceof net.minecraft.client.gui.components.AbstractButton) || !wd.visible) continue;
-                        int bx = wd.getX(), by = wd.getY(), bw = wd.getWidth(), bh = wd.getHeight();
-                        int edge = wd.isHovered() ? 0xFFFFFFFF : Hub.accent;
-                        if (bw >= 60) { // text buttons are repainted; small icon buttons only get a rim
-                            Hub.paint(g, bx, by, bw, bh, Hub.theme);
-                            g.centeredText(client.font, wd.getMessage(), bx + bw / 2, by + (bh - 8) / 2, 0xFFFFFFFF);
-                        }
-                        frame(g, bx, by, bw, bh, edge);
-                    }
-                });
             if (!(screen instanceof AbstractContainerScreen<?>)) return;
             // after the panel texture, before the items, so items stay bright
             ScreenEvents.afterBackground(screen).register((Screen s, GuiGraphicsExtractor g) -> {
-                if (!(Dark.on() || Hub.invOn)) return;
+                if (!Dark.on()) return;
                 try {
                     int x = field(s, "leftPos"), y = field(s, "topPos"), pw = field(s, "imageWidth"), ph = field(s, "imageHeight");
-                    int px = x + 2, py = y + 2, w2 = pw - 4, h2 = ph - 4;
-                    // leave the window that shows your player uncovered
-                    int hx = 0, hy = 0, hw = 0, hh = 0;
-                    if (s instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen) { hx = x + 26; hy = y + 8; hw = 50; hh = 70; }
-                    else if (s instanceof net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen) { hx = x + 73; hy = y + 6; hw = 33; hh = 44; }
-                    int[][] parts = hw == 0 ? new int[][]{{px, py, w2, h2}} : new int[][]{{px, py, w2, hy - py}, {px, hy + hh, w2, py + h2 - hy - hh},
-                            {px, hy, hx - px, hh}, {hx + hw, hy, px + w2 - hx - hw, hh}};
-                    for (int[] r : parts) {
-                        if (Hub.invOn) Hub.part(g, px, py, w2, h2, Hub.game, r[0], r[1], r[2], r[3]);
-                        else g.fill(r[0], r[1], r[0] + r[2], r[1] + r[3], shade(0xB8));
-                    }
+                    g.fill(x + 2, y + 2, x + pw - 2, y + ph - 2, shade(0xB8));
                     frame(g, x, y, pw, ph, Dark.text());
                 } catch (Exception e) { e.printStackTrace(); }
             });
