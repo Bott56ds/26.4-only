@@ -21,7 +21,7 @@ public class Tag {
     // a media rank shows as the word itself or as a pink badge or name colour
     @Unique private static boolean bott$media(Component c) {
         boolean[] found = {c.getString().toLowerCase(Locale.ROOT).contains("media") || c.getString().contains("ᴍᴇᴅɪᴀ")};
-        for (Component part : c.toFlatList(Style.EMPTY)) {
+        for (Component part : com.bottmc.client.Parts.of(c)) {
             Style style = part.getStyle();
             if (style.getColor() == null) continue;
             int v = style.getColor().getValue(), r = v >> 16 & 255, g = v >> 8 & 255, b = v & 255;
@@ -45,7 +45,7 @@ public class Tag {
         if (!debug.equals(bott$logged)) System.out.println(bott$logged = debug);
         if (!media) { state.nameTag = tag; return; }
         MutableComponent out = Component.empty();
-        for (Component part : tag.toFlatList(Style.EMPTY)) {
+        for (Component part : com.bottmc.client.Parts.of(tag)) {
             Style style = part.getStyle();
             String text = part.getString();
             int at = text.indexOf(name);
