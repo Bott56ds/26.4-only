@@ -44,13 +44,22 @@ public class Hub extends Screen {
         g.disableScissor();
     }
 
+    // draws a theme laid out for one rectangle but only inside another, to leave holes
+    public static void part(GuiGraphicsExtractor g, int x, int y, int w, int h, int which, int cx, int cy, int cw, int ch) {
+        if (cw <= 0 || ch <= 0) return;
+        g.enableScissor(cx, cy, cx + cw, cy + ch);
+        paint(g, x, y, w, h, which);
+        g.disableScissor();
+    }
+
     private float zoom() { return Math.min(1f, Math.min(width / 430f, height / 250f)); }
     private int left() { return (int) (width / zoom()) / 2 - 210; }
     private int top() { return (int) (height / zoom()) / 2 - 120; }
 
     @Override protected void init() {
         // search box sits outside the scaled drawing so typing and clicking stay vanilla
-        EditBox box = addRenderableWidget(new EditBox(font, (int) ((left() + 300) * zoom()), (int) ((top() + 6) * zoom()), (int) (112 * zoom()), 16, Component.literal("Search")));
+        EditBox box = addRenderableWidget(new EditBox(font, (int) ((left() + 308) * zoom()), (int) ((top() + 11) * zoom()), (int) (112 * zoom()), 16, Component.literal("Search")));
+        box.setBordered(false);
         box.setValue(query);
         box.setResponder(s -> { query = s; scroll = 0; if (!s.isEmpty()) page = 2; });
     }
@@ -71,15 +80,13 @@ public class Hub extends Screen {
         };
     }
 
-    private void box(GuiGraphicsExtractor g, int x, int y, int w, int h, int color) {
-        g.fill(x + 2, y, x + w - 2, y + h, color);
-        g.fill(x, y + 2, x + 2, y + h - 2, color);
-        g.fill(x + w - 2, y + 2, x + w, y + h - 2, color);
-    }
+    private void box(GuiGraphicsExtractor g, int x, int y, int w, int h, int color) { Ui.round(g, x, y, w, h, color); }
+    private void txt(GuiGraphicsExtractor g, String s, int x, int y, int color) { g.text(font, Ui.t(s), x, y, color); }
+    private int tw(String s) { return font.width(Ui.t(s)); }
     private void item(GuiGraphicsExtractor g, String label, int x, int y, int w, boolean selected, int mx, int my, Runnable run) {
         boolean hover = mx >= x && mx < x + w && my >= y && my < y + 16;
         box(g, x, y, w, 16, selected ? accent : hover ? 0xFF2C2D36 : 0x00000000);
-        g.text(font, label, x + 6, y + 4, 0xFFE8E8EE);
+        txt(g, label, x + 6, y + 4, 0xFFE8E8EE);
         areas.add(new Area(x, y, w, 16, run));
     }
 
@@ -103,7 +110,7 @@ public class Hub extends Screen {
         paint(g, x, y, 420, 240, menuOn ? theme : 0);
         box(g, x, y, 100, 240, !menuOn ? BG[0][1] : theme < 10 ? BG[theme][1] : 0xA0101014);
         if ((menuOn && theme == 20)) Scenery.lights(g, x, y, 420);
-        g.text(font, (menuOn && theme == 20) ? "\u2744 BOTT CLIENT" : "BOTT CLIENT", x + 12, y + 10, (menuOn && theme == 20) ? 0xFFFF6060 : accent);
+        txt(g, (menuOn && theme == 20) ? "\u2744 BOTT CLIENT" : "BOTT CLIENT", x + 12, y + 10, (menuOn && theme == 20) ? 0xFFFF6060 : accent);
         for (int i = 0; i < SIDE.length; i++) {
             int n = i;
             item(g, "     " + SIDE[i], x + 5, y + 26 + i * 17 + (i > 1 ? 3 : 0), 90, page == i, mx, my, () -> {
@@ -111,18 +118,11 @@ public class Hub extends Screen {
                 else { page = n == 1 ? 2 : n; tab = 0; scroll = 0; }
             });
         }
-        Item[] sideIcons = {Items.PAINTING, Items.SPYGLASS, Items.CHEST, Items.PLAYER_HEAD, Items.TRIPWIRE_HOOK,
-                Items.BRUSH, Items.COMPARATOR, Items.WRITABLE_BOOK, Items.PAPER, Items.NETHER_STAR, Items.SHIELD};
-        for (int i = 0; i < sideIcons.length; i++) {
-            g.pose().pushMatrix();
-            g.pose().translate(x + 9, y + 28 + i * 17 + (i > 1 ? 3 : 0));
-            g.pose().scale(0.75f, 0.75f);
-            g.item(new ItemStack(sideIcons[i]), 0, 0);
-            g.pose().popMatrix();
-        }
+        String[] sideIcons = {"edit", "search", "grid", "user", "key", "brush", "sliders", "book", "chat", "star", "shield"};
+        for (int i = 0; i < sideIcons.length; i++) Ui.icon(g, sideIcons[i], x + 10, y + 29 + i * 17 + (i > 1 ? 3 : 0), 10);
         Face.draw(g, x + 6, y + 223, 12);
-        g.text(font, minecraft.getUser().getName(), x + 21, y + 225, 0xFFFFFFFF);
-        g.text(font, SIDE[page], x + 110, y + 10, 0xFFFFFFFF);
+        txt(g, minecraft.getUser().getName(), x + 21, y + 225, 0xFFFFFFFF);
+        txt(g, SIDE[page], x + 110, y + 10, 0xFFFFFFFF);
         if (page == 2) cards(g, x, y, mx, my);
         else if (page == 3) {
             item(g, "Profile: " + Mods.profile, x + 110, y + 40, 200, false, mx, my, () -> { Mods.save(); Mods.profile = Mods.profile.equals("pvp") ? "donut" : "pvp"; Mods.load(); });
@@ -130,8 +130,8 @@ public class Hub extends Screen {
         } else if (page == 4) {
             int row = 0;
             for (Mods.Mod m : Mods.ALL) if (m.key >= 0)
-                g.text(font, m.name + ": " + com.mojang.blaze3d.platform.InputConstants.Type.KEYBOARD.getOrCreate(m.key).getDisplayName().getString(), x + 112, y + 36 + row++ * 11, 0xFFCCCCCC);
-            if (row == 0) g.text(font, "Set a key inside any mod's settings", x + 112, y + 36, 0xFFAAAAAA);
+                txt(g, m.name + ": " + com.mojang.blaze3d.platform.InputConstants.Type.KEYBOARD.getOrCreate(m.key).getDisplayName().getString(), x + 112, y + 36 + row++ * 11, 0xFFCCCCCC);
+            if (row == 0) txt(g, "Set a key inside any mod's settings", x + 112, y + 36, 0xFFAAAAAA);
         } else if (page == 5) {
             for (int n = 0; n < ACCENTS.length; n++) {
                 int col = ACCENTS[n], sx = x + 110 + n * 18;
@@ -150,19 +150,26 @@ public class Hub extends Screen {
             }
         } else if (page == 10) {
             boolean active = AntiLeak.on();
-            g.text(font, "DonutSMP Anti-Leak pack by BottMC_YT", x + 112, y + 34, 0xFFFFFFFF);
-            g.text(font, "Makes terrain blocks look alike on stream", x + 112, y + 48, 0xFFCCCCCC);
+            txt(g, "DonutSMP Anti-Leak pack by BottMC_YT", x + 112, y + 34, 0xFFFFFFFF);
+            txt(g, "Makes terrain blocks look alike on stream", x + 112, y + 48, 0xFFCCCCCC);
             item(g, active ? "DEACTIVATE Anti-Leak" : "ACTIVATE Anti-Leak", x + 110, y + 66, 200, active, mx, my, AntiLeak::toggle);
-            g.text(font, active ? "Status: ON" : "Status: OFF", x + 112, y + 90, accent);
+            txt(g, active ? "Status: ON" : "Status: OFF", x + 112, y + 90, accent);
         } else if (page == 9) {
-            g.text(font, "DEV/OWNER: BOTTMC_YT / BOTT FN (ON YT)", x + 112, y + 40, accent);
-            g.text(font, "IDEA DEVELOPER: RAYANYTGT / DI34", x + 112, y + 58, accent);
-            g.text(font, "Scoreboard parsing: CodNotAFish (MIT)", x + 112, y + 76, 0xFFCCCCCC);
+            txt(g, "DEV/OWNER: BOTTMC_YT / BOTT FN (ON YT)", x + 112, y + 40, accent);
+            txt(g, "IDEA DEVELOPER: RAYANYTGT / DI34", x + 112, y + 58, accent);
+            txt(g, "Scoreboard parsing: CodNotAFish (MIT)", x + 112, y + 76, 0xFFCCCCCC);
         } else if (page == 6) {
             item(g, "Auction, sizes, crosshair and more", x + 110, y + 40, 220, false, mx, my, () -> minecraft.gui.setScreen(new Menu()));
+            item(g, "Crazy payment effects: " + (Bott.fx ? "ON" : "OFF"), x + 110, y + 80, 220, Bott.fx, mx, my, () -> { Bott.fx = !Bott.fx; Bott.save(); });
+            item(g, "Preview the effect", x + 110, y + 100, 220, false, mx, my, () -> {
+                Bott.fxName = "Preview"; Bott.fxAmount = 250_000_000L; Bott.fxStart = System.currentTimeMillis();
+                minecraft.gui.setScreen(null);
+            });
             item(g, "Item sizes (any item)", x + 110, y + 60, 220, false, mx, my, () -> minecraft.gui.setScreen(new Picker(true)));
         }
-        else g.text(font, page == 7 ? "26.4 port with a new mod menu" : "Comment on a BottMC_YT video", x + 112, y + 40, 0xFFCCCCCC);
+        else txt(g, page == 7 ? "26.4 port with a new mod menu" : "Comment on a BottMC_YT video", x + 112, y + 40, 0xFFCCCCCC);
+        box(g, x + 298, y + 6, 114, 17, 0xFF26272F);
+        Ui.icon(g, "search", x + 400, y + 10, 9);
         g.pose().popMatrix();
         super.extractRenderState(g);
     }
@@ -170,19 +177,16 @@ public class Hub extends Screen {
     private void cards(GuiGraphicsExtractor g, int x, int y, int mx, int my) {
         int tx = x + 108;
         for (int i = 0; i < TABS.length; i++) {
-            int n = i, w = (font.width(TABS[i]) + 16) * 3 / 4;
+            int n = i, w = (tw(TABS[i]) + 16) * 3 / 4;
             boolean sel = tab == i;
             box(g, tx, y + 28, w, 15, (menuOn && theme == 20) ? (sel ? 0xFFC62828 : 0xD0145A34) : sel ? accent : 0xFF24252D);
             if ((menuOn && theme == 20)) g.fill(tx + 2, y + 27, tx + w - 2, y + 29, 0xFFF4FAFF);
-            Item[] icons = {Items.COMPASS, Items.CLOCK, Items.DIAMOND_SWORD, Items.SPYGLASS, Items.EMERALD, Items.CHEST};
+            String[] icons = {"grid", "monitor", "sword", "eye", "coin", "dots"};
+            Ui.icon(g, icons[i], tx + 3, y + 31, 8);
             g.pose().pushMatrix();
-            g.pose().translate(tx + 2, y + 31);
+            g.pose().translate(tx + 12, y + 31);
             g.pose().scale(0.75f, 0.75f);
-            g.pose().pushMatrix();
-            g.pose().scale(0.75f, 0.75f);
-            g.item(new ItemStack(icons[i]), 0, 0);
-            g.pose().popMatrix();
-            g.text(font, TABS[i], 13, 2, 0xFFFFFFFF);
+            txt(g, TABS[i], 0, 0, 0xFFFFFFFF);
             g.pose().popMatrix();
             areas.add(new Area(tx, y + 28, w, 15, () -> { tab = n; scroll = 0; }));
             tx += w + 2;
@@ -205,12 +209,14 @@ public class Hub extends Screen {
             g.pose().pushMatrix();
             g.pose().translate(cx + 25, cy + 9);
             g.pose().scale(1.5f, 1.5f);
-            g.item(new ItemStack(icon(m.name)), 0, 0);
+            Ui.icon(g, switch (category(m.name)) {
+                case "HUD" -> "monitor"; case "Combat" -> "sword"; case "Quality of Life" -> "eye"; case "Donut SMP" -> "coin"; default -> "grid";
+            }, 0, 0, 16);
             g.pose().popMatrix();
             g.pose().pushMatrix();
             g.pose().translate(cx + 36, cy + 46);
             g.pose().scale(0.75f, 0.75f);
-            g.text(font, m.name, -font.width(m.name) / 2, 0, 0xFFFFFFFF);
+            txt(g, m.name, -tw(m.name) / 2, 0, 0xFFFFFFFF);
             g.pose().popMatrix();
             if (m.on) box(g, cx + 65, cy + 4, 5, 5, accent);
             // top of the card opens settings, the name strip toggles

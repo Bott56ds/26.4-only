@@ -253,25 +253,7 @@ public class Bott implements ClientModInitializer {
                 g.text(c.font, l, 7, y, Dark.on() ? Dark.text() : 0xFF2FE6D0);
                 y += 12;
             }
-            long age = System.currentTimeMillis() - fxStart;
-            if (fx && age < 4000) {
-                int w = g.guiWidth(), h = g.guiHeight();
-                int color = fxAmount >= 100_000_000L ? 0xFFFFD830 : 0xFF2FE6D0;
-                int count = fxAmount >= 100_000_000L ? 140 : 60;
-                for (int i = 0; i < count; i++) {
-                    int x = (i * 97) % w;
-                    int fall = (int) ((age * (60 + i % 7 * 15) / 1000 + i * 53) % h);
-                    g.fill(x, fall, x + 3, fall + 5, i % 2 == 0 ? color : 0xFF3CFF8F);
-                }
-                String big = "+" + money(fxAmount);
-                g.pose().pushMatrix();
-                g.pose().translate(w / 2f, h / 4f);
-                g.pose().scale(3, 3);
-                g.text(c.font, big, -c.font.width(big) / 2, 0, color);
-                g.pose().popMatrix();
-                String from = "from " + fxName;
-                g.text(c.font, from, (w - c.font.width(from)) / 2, h / 4 + 32, 0xFFFFFFFF);
-            }
+            Fx.draw(g);
         });
     }
 }
